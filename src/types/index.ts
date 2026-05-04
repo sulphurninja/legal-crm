@@ -33,6 +33,7 @@ export type LeadStatus =
   | 'SENT_CLIENT'
   | 'QC'
   | 'ID_VERIFIED'
+  | 'BILLABLE'
   | 'CAMPAIGN_PAUSED'
   | 'SENT_TO_LAW_FIRM';
 
