@@ -59,16 +59,23 @@ import { format } from 'date-fns';
 import { LeadStatus } from '@/types';
 import { motion } from "framer-motion";
 
+type StatusConfig = {
+  icon: React.ReactNode;
+  color: string;
+  bgColor: string;
+  description: string;
+};
+
 // All possible lead statuses
 const ALL_STATUSES: LeadStatus[] = [
   "PENDING", "REJECTED", "VERIFIED", "REJECTED_BY_CLIENT", "PAID",
   "DUPLICATE", "NOT_RESPONDING", "FELONY", "DEAD_LEAD", "WORKING",
   "CALL_BACK", "ATTEMPT_1", "ATTEMPT_2", "ATTEMPT_3", "ATTEMPT_4",
-  "CHARGEBACK", "WAITING_ID", "SENT_CLIENT", "QC", "ID_VERIFIED", "CAMPING_PAUSED", "SENT_TO_LAW_FIRM"
+  "CHARGEBACK", "WAITING_ID", "SENT_CLIENT", "QC", "ID_VERIFIED", "CAMPAIGN_PAUSED", "SENT_TO_LAW_FIRM"
 ];
 
 // Status icons and colors
-const STATUS_CONFIG: Record<string, { icon: React.ReactNode, color: string, bgColor: string, description: string }> = {
+const STATUS_CONFIG: Record<string, StatusConfig> = {
   PENDING: {
     icon: <Clock className="h-5 w-5" />,
     color: '#9C6500',
@@ -205,8 +212,23 @@ const STATUS_CONFIG: Record<string, { icon: React.ReactNode, color: string, bgCo
     icon: <DollarSignIcon className="h-5 w-5" />,
     color: '#15803D',
     bgColor: '#DCFCE7',
-    description: 'Sent To Law Firm'
+   description: 'Sent To Law Firm'
   }
+};
+
+const DEFAULT_STATUS_CONFIG: StatusConfig = {
+  icon: <Clock className="h-5 w-5" />,
+  color: '#6B7280',
+  bgColor: '#F3F4F6',
+  description: 'Status details unavailable'
+};
+
+const getStatusConfig = (status?: string | null): StatusConfig => {
+  if (!status) {
+    return DEFAULT_STATUS_CONFIG;
+  }
+
+  return STATUS_CONFIG[status] ?? DEFAULT_STATUS_CONFIG;
 };
 
 interface StatusCount {
@@ -286,7 +308,7 @@ export default function Dashboard() {
   }, [user, authChecked, authLoading]);
 
   const StatusCard = ({ status }: { status: LeadStatus }) => {
-    const config = STATUS_CONFIG[status];
+    const config = getStatusConfig(status);
     const count = getStatusCount(status);
     const percentage = getStatusPercentage(status);
 
@@ -359,11 +381,8 @@ export default function Dashboard() {
   };
 
   const ActivityItem = ({ activity }: { activity: RecentActivity }) => {
-    const fromConfig = activity.statusHistory.fromStatus ?
-      STATUS_CONFIG[activity.statusHistory.fromStatus as LeadStatus] :
-      { color: '#6B7280', bgColor: '#F3F4F6', icon: <Clock className="h-5 w-5" /> };
-
-    const toConfig = STATUS_CONFIG[activity.statusHistory.toStatus as LeadStatus];
+    const fromConfig = getStatusConfig(activity.statusHistory.fromStatus);
+    const toConfig = getStatusConfig(activity.statusHistory.toStatus);
 
     return (
       <motion.div
@@ -679,13 +698,17 @@ export default function Dashboard() {
                 </p>
                 <ScrollArea className="h-80">
                   <div className="space-y-2">
-                    {ALL_STATUSES.map(status => (
+                    {ALL_STATUSES.map(status => {
+                      const config = getStatusConfig(status);
+
+                      return (
                       <div key={status} className="flex items-center gap-2">
-                        <div className="h-3 w-3 rounded-full" style={{ backgroundColor: STATUS_CONFIG[status].color }}></div>
+                        <div className="h-3 w-3 rounded-full" style={{ backgroundColor: config.color }}></div>
                         <span className="text-sm font-medium">{status.replace(/_/g, ' ')}</span>
-                        <span className="text-xs text-muted-foreground">{STATUS_CONFIG[status].description}</span>
+                        <span className="text-xs text-muted-foreground">{config.description}</span>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </ScrollArea>
               </HoverCardContent>
